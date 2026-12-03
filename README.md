@@ -53,7 +53,7 @@ Model output and observations are **data cubes**, not a spreadsheet. This packag
 
 ## 2. Install
 
-Python **≥ 3.9**.
+Python **≥ 3.11**.
 
 ```bash
 git clone https://github.com/feinihuang9554-max/RF_SHAP_ESMValTool.git
@@ -574,6 +574,42 @@ Config: `explain.ice_pdp`, `explain.ice_n_samples`, `explain.pdp_grid`.
 
 The same pieces are available on their own: `curve_distance`, `ale_curve_distance`, `dependence_curve_distance`, `interaction_curve_distance`, `dependence_slopes`, `dependence_slope_difference`.
 
+### 14.7 Explanation quality — faithfulness, locality, robustness, and more
+
+`evaluate_shap_quality(model, x, shap_values, y=...)` and
+`evaluate_global_quality(model, x, ale_dict=..., ice_pdp_dict=..., shap_values=..., interaction_values=...)`
+score one explanation without a ground-truth map. Module: `rf_shap.explain.quality`.
+
+| Property | SHAP (local) | ALE / PDP (global) |
+| --- | --- | --- |
+| Faithfulness | `additivity_rmse`, `faithfulness_correlation`, `infidelity`, `pgi` / `pgu`, `sensitivity_n` | `ale_faithfulness` (ALE steps vs local finite differences) |
+| Locality / complexity | `locality_gap`, `sparseness`, `effective_n`, `top_k_mass` | `ice_heterogeneity` (ICE scatter around PDP) |
+| Robustness / stability | `max_sensitivity`, `avg_sensitivity`, `relative_input_stability` (needs `explain_fn`); `seed_stability(..., kind="shap")` | `ale_robustness` / `pdp_robustness`; `seed_stability(..., kind="ale"|"pdp")` |
+| Contrastivity | `contrastivity`, `contrast_cosine` (needs `y`) | — |
+| Method agreement | — | `method_agreement` (ALE vs PDP vs dependence-SHAP, centered curves) |
+| Interaction | — | `interaction_strength` from `interaction_shap` tensors |
+
+Higher is better for faithfulness correlation, Sensitivity-n, PGI, locality gap, sparseness, top-k mass and contrastivity. Lower is better for additivity RMSE, infidelity, PGU, effective_n, sensitivity / RIS, bootstrap / seed distances, and method-agreement distance.
+
+```python
+from rf_shap.explain import (
+    evaluate_shap_quality,
+    evaluate_global_quality,
+    seed_stability,
+    global_method_agreement,
+    interaction_strength,
+)
+
+scores = evaluate_shap_quality(model, x, shap_values, y=y, explain_fn=my_shap_fn)
+tables = evaluate_global_quality(
+    model, x, ale_dict=ale, ice_pdp_dict=ice, shap_values=shap_values,
+    interaction_values=interaction, feature_names=names,
+)
+```
+
+Also exposed as `esmvaltool.rf_shap.evaluate_shap_quality` / `evaluate_global_quality` /
+`seed_stability` / `global_method_agreement` / `interaction_strength`.
+
 ---
 
 ## 15. Plotting
@@ -717,7 +753,7 @@ Canonical file: [`configs/default.yaml`](configs/default.yaml).
 
 ### Predict / explain / plot / util
 
-`regression_metrics`, `reconstruct_prediction`, `model_importance`, `permutation_scores`, `compute_shap`, `fast_tree_shap`, `shap_to_cube`, `ShapResult`, `ale_1d`, `ice_pdp`, `curve_distance`, `binned_dependence`, `ale_curve_distance`, `dependence_curve_distance`, `dependence_slopes`, `dependence_slope_difference`, `interaction_curve_distance`, `interaction_shap`, `compare_explanations`, all `plot_*` in §15, `make_synthetic_cubes`, `load_config`, `PipelineConfig`.
+`regression_metrics`, `reconstruct_prediction`, `model_importance`, `permutation_scores`, `compute_shap`, `fast_tree_shap`, `shap_to_cube`, `ShapResult`, `ale_1d`, `ice_pdp`, `curve_distance`, `binned_dependence`, `ale_curve_distance`, `dependence_curve_distance`, `dependence_slopes`, `dependence_slope_difference`, `interaction_curve_distance`, `interaction_shap`, `compare_explanations`, `evaluate_shap_quality`, `evaluate_global_quality`, `explanation_locality`, all `plot_*` in §15, `make_synthetic_cubes`, `load_config`, `PipelineConfig`.
 
 ---
 
